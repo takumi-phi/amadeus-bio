@@ -1,6 +1,7 @@
+// 公開版に対しては URL=https://takumi-phi.github.io/amadeus-bio/ を付ける。
 // 架空データだけを使う。実測のTCX・JSONをここに置かない。 実行：node tests/smoke.js
 const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs'),path=require('path'),os=require('os');
-const file=path.join(__dirname,'..','index.html'),url='file://'+file,shots=process.env.SHOTS;
+const file=path.join(__dirname,'..','index.html'),url=process.env.URL||'file://'+file,shots=process.env.SHOTS;
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'bio-'));let n=0;
 const ok=(name,c)=>{assert(c,name);n++;console.log('ok',name)};
 const tcx=(start,pts,extra='')=>`\uFEFF<?xml version="1.0" encoding="UTF-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="Other"><Id>x</Id><Lap StartTime="x"><AverageHeartRateBpm><Value>199</Value></AverageHeartRateBpm><MaximumHeartRateBpm><Value>240</Value></MaximumHeartRateBpm><Track>${pts.map(([s,h])=>`<Trackpoint><Time>${new Date(Date.parse(start)+s*1000).toISOString()}</Time><Position><LatitudeDegrees>12.3456</LatitudeDegrees><LongitudeDegrees>98.7654</LongitudeDegrees></Position>${h===null?'':`<HeartRateBpm><Value>${h}</Value></HeartRateBpm>`}</Trackpoint>`).join('')}</Track></Lap></Activity>${extra}</Activities></TrainingCenterDatabase>`;
@@ -9,7 +10,7 @@ const put=(name,s)=>{const p=path.join(tmp,name);fs.writeFileSync(p,s);return p}
  const src=fs.readFileSync(file,'utf8');
  ok('通信・端末内保存のコードがない',!/\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB|https?:\/\//.test(src));
  const b=await chromium.launch(),errs=[],reqs=[];
- const open=async(w=390,o={})=>{const c=await b.newContext({viewport:{width:w,height:800},timezoneId:'America/New_York',acceptDownloads:true,reducedMotion:'reduce',permissions:['clipboard-read','clipboard-write'],...o});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));p.on('request',r=>{if(!/^(file|blob|data):/.test(r.url()))reqs.push(r.url())});await p.goto(url);await p.waitForSelector('#splash',{state:'detached'});return p};
+ const open=async(w=390,o={})=>{const c=await b.newContext({viewport:{width:w,height:800},timezoneId:'America/New_York',acceptDownloads:true,reducedMotion:'reduce',permissions:['clipboard-read','clipboard-write'],...o});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&!m.location().url.endsWith('/favicon.ico')&&errs.push(m.text()));p.on('request',r=>{if(!/^(file|blob|data):/.test(r.url())&&r.url().split('#')[0]!==url&&!r.url().endsWith('/favicon.ico'))reqs.push(r.url())});await p.goto(url);await p.waitForSelector('#splash',{state:'detached'});return p};
  const go=(p,h)=>p.evaluate(h=>{location.hash=h},h).then(()=>p.waitForSelector(`[data-screen=${h}]:not([hidden])`));
  const shot=async(p,x)=>shots&&p.screenshot({path:path.join(shots,x+'.png'),fullPage:true});
  let p=await open();await shot(p,'menu');
