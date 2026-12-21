@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#000000">
+<title>Amadeus Bio</title>
+<meta name="claude:search" content="Amadeus Bio is a dark, crimson-accented viewer that puts chest-strap heart-rate recordings (Polar H10, TCX files) next to ring readings typed in each morning (Oura: sleep, night HRV, lowest resting heart rate). It charts each session, compares the morning of a day with the next morning, refuses duplicate or overlapping recordings, saves and opens a JSON file, and has an acceptance-test log. Includes made-up demo data.">
+<style>
+:root{color-scheme:dark;--bg:#000;--panel:#0b0b0e;--fg:#e8e6e3;--muted:#8d8d96;--line:#1f1f25;--accent:#b3122e;--hi:#e0334f;--soft:#2a1016;--ok:#7fb3a6;--fade:320ms}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Hiragino Sans",sans-serif;overflow-x:clip}
+html{-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+.muted{color:var(--muted)}.small{font-size:13px}
+button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+input,textarea,button,select{font:inherit;color:var(--fg)}
+input,textarea,select{width:100%;padding:9px 10px;background:var(--panel);border:1px solid var(--line);border-radius:7px;font-size:16px;min-height:44px}
+textarea{resize:vertical}
+input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input[aria-invalid=true]{border-color:var(--hi)}
+button,.filebtn{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:8px 14px;min-height:44px;cursor:pointer;transition:transform .12s ease,border-color .2s,background-color .2s,color .2s}
+button:hover,.filebtn:hover{border-color:var(--accent)}
+button:not(.branch):active{transform:scale(.96)}
+button.primary,.filebtn.primary{background:var(--accent);border-color:var(--accent);font-weight:700}
+button.danger{color:var(--hi)}
+button:disabled{opacity:.4;cursor:default}
+.filebtn{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px}
+.filebtn:focus-within{outline:2px solid var(--hi);outline-offset:1px}
+.filebtn.off{opacity:.4;pointer-events:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+h1{font-size:20px;font-weight:300;letter-spacing:.45em;margin:0 0 6px}
+h2{font-size:13px;font-weight:600;letter-spacing:.2em;color:var(--muted);margin:28px 0 10px;border-top:1px solid var(--line);padding-top:14px}
+p{margin:0 0 12px}
+
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;background:rgba(0,0,0,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+ padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
+.brand{color:var(--fg);text-decoration:none;letter-spacing:.45em;white-space:nowrap}
+.brand i{font-style:normal;color:var(--hi)}
+.status{flex:1;text-align:right;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status.warn{color:var(--hi)}
+.tabs{display:flex;gap:4px;flex:none}
+.tabs a{font-size:11px;letter-spacing:.18em;color:var(--muted);text-decoration:none;padding:0 10px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:6px}
+.tabs a:hover{color:var(--fg);border-color:var(--line)}
+.tabs a[aria-current=page]{color:var(--fg);border-color:var(--accent);background:var(--soft)}
+main{max-width:960px;margin:auto;padding:24px max(16px,env(safe-area-inset-right)) calc(72px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.demo{display:flex;align-items:center;gap:12px;border:1px dashed var(--accent);border-radius:6px;padding:8px 12px;margin-bottom:18px;font-size:14px}
+.demo span{flex:1}
+
+.lead{color:var(--muted);letter-spacing:.2em;margin:4px 0 14px;font-size:13px}
+.branches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.branch{position:relative;display:block;text-align:left;padding:24px 14px 24px 50px;border:1px solid var(--line);border-radius:4px;background:transparent;
+ transition:opacity var(--fade) ease,transform var(--fade) ease,filter var(--fade) ease,border-color var(--fade),box-shadow var(--fade)}
+.branch::before{content:"";position:absolute;left:0;top:50%;width:26px;height:1px;background:var(--accent)}
+.branch::after{content:"";position:absolute;left:26px;top:50%;width:5px;height:5px;margin:-2px 0 0 -2px;border-radius:50%;background:var(--hi);opacity:.55;transition:opacity var(--fade),transform var(--fade)}
+.branch b{display:block;font-size:19px;font-weight:300;letter-spacing:.35em}
+.branch span{font-size:12px;color:var(--muted)}
+.branch:hover::after,.branch:focus-visible::after{opacity:1}
+.branches.resolving .branch{pointer-events:none}
+.branches.resolving .branch:not(.chosen){opacity:0;transform:translateY(6px);filter:blur(3px)}
+.branches.resolving .branch.chosen{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 24px -6px var(--accent);transform:scale(1.05)}
+.branches.resolving .branch.chosen::after{opacity:1;transform:scale(1.6)}
+
+.card{border:1px solid var(--line);border-radius:4px;padding:14px 16px;background:var(--panel)}
+.card+.card{margin-top:12px}
+.k{font-size:11px;letter-spacing:.3em;color:var(--hi)}
+.empty{border:1px dashed #2a2a31;border-radius:6px;padding:24px 20px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--fg);font-weight:600;font-size:17px;margin-bottom:4px}
+.empty .row{justify-content:center;margin-top:14px}
+
+.daynav{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;margin:0 0 16px;max-width:420px}
+.daynav button{padding:0;font-size:18px}
+.daynav input{text-align:center}
+.strip{position:relative;height:84px;margin:0 0 6px;border-bottom:1px solid var(--line)}
+.strip i{position:absolute;bottom:0;height:8px;border-left:1px solid var(--line)}
+.strip .sb{position:absolute;bottom:14px;height:24px;background:var(--accent);border-radius:3px;min-width:4px}
+.strip .sl{position:absolute;top:0;font-size:12px;white-space:nowrap}
+.axis{position:relative;height:20px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.axis span:first-child{transform:none}.axis span:last-child{transform:translateX(-100%)}
+.morn{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.morn th{font-size:12px;font-weight:400;color:var(--muted);text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+.morn th:first-child{text-align:left}
+.morn tbody th{color:var(--fg);font-size:14px;line-height:1.35}
+.morn tbody th small{display:block;color:var(--muted)}
+.morn td{text-align:right;padding:10px 4px;border-bottom:1px solid var(--line);font-size:18px;font-weight:300;white-space:nowrap}
+.morn td.df{font-size:20px;font-weight:600}
+.note{font-size:13px;color:var(--muted);border-left:1px solid var(--accent);padding-left:12px;margin:12px 0}
+.sess header{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sess header b{font-weight:600}
+.sess header span{flex:1;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sess header button{padding:4px 10px;font-size:13px}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 6px}
+.nums div{font-size:26px;font-weight:200;line-height:1.2;font-variant-numeric:tabular-nums}
+.nums small{display:block;font-size:12px;font-weight:400;color:var(--muted);line-height:1.5}
+.plot{position:relative;touch-action:pan-y}
+.plot svg{display:block;width:100%;height:180px}
+.plot .hr{fill:none;stroke:var(--hi);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.plot .gr{stroke:var(--line)}.plot text{fill:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.plot .cx{stroke:var(--muted)}.plot .cp{fill:var(--hi);stroke:var(--panel);stroke-width:2}
+.tip{position:absolute;top:0;background:#15151a;border:1px solid var(--line);border-radius:5px;padding:2px 8px;font-size:13px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+
+label.f{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.seg{display:flex;margin:0 0 12px}
+.seg button{flex:1;border-radius:0;font-size:14px;padding:6px 4px;white-space:nowrap}
+.seg button:first-child{border-radius:7px 0 0 7px}.seg button+button{margin-left:-1px}.seg button:last-child{border-radius:0 7px 7px 0}
+.seg button[aria-pressed=true]{border-color:var(--accent);color:var(--fg);background:var(--soft);position:relative}
+.msg{font-size:14px;margin:12px 0 0;white-space:pre-line}.msg:empty{display:none}
+.msg.bad{color:var(--hi)}.msg.good{color:var(--ok)}
+.trial h3{font-size:16px;font-weight:600;margin:4px 0 2px}
+.trial p{font-size:14px;color:var(--muted)}
+.trial .seg{margin-bottom:0}
+details{margin-top:16px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--muted)}
+.cmp{font-variant-numeric:tabular-nums}
+
+.sheet{position:fixed;inset:0;z-index:35;display:grid;place-items:center;background:rgba(0,0,0,.65);padding:16px}
+.sheet .pn{width:min(460px,100%);background:#0b0b0e;border:1px solid var(--accent);border-radius:10px;padding:20px}
+.sheet .row{justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--soft);border:1px solid var(--accent);border-radius:6px;padding:8px 16px;font-size:14px;z-index:20;transition:opacity .3s,transform .3s;max-width:calc(100% - 32px);width:max-content}
+.toast.off{opacity:0;pointer-events:none;transform:translate(-50%,10px)}
+
+.splash{position:fixed;inset:0;z-index:30;background:#000;display:grid;place-items:center;transition:opacity .35s ease;cursor:pointer}
+.splash.out{opacity:0}
+.splash-inner{display:grid;justify-items:center;gap:18px;width:min(78vw,480px)}
+.mark{width:100%;overflow:visible}
+.mark .ln{fill:none;stroke:var(--accent);stroke-width:1.1;stroke-dasharray:1;stroke-dashoffset:1}
+.mark .alt{animation:draw .55s ease-out forwards,drop .35s .75s ease forwards}
+.mark .main{stroke:var(--hi);animation:draw .55s ease-out forwards}
+.mark .out{stroke:var(--hi);stroke-linejoin:round;animation:draw .6s .6s ease-in-out forwards}
+.mark .node{fill:var(--hi);opacity:0;transform-origin:96px 40px;animation:node .5s .5s ease forwards}
+.mark .ring{fill:none;stroke:var(--muted);stroke-width:.8;opacity:0;animation:fadein .4s 1s ease forwards}
+.splash .logo{font-weight:300;font-size:clamp(22px,6vw,34px);letter-spacing:.6em;margin-right:-.6em;opacity:0;animation:logo .7s .85s cubic-bezier(.2,.7,.2,1) forwards}
+.splash .sub{font-size:10px;letter-spacing:.3em;margin-right:-.3em;color:var(--muted);opacity:0;text-align:center;animation:fadein .5s 1.15s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes drop{to{opacity:0}}
+@keyframes node{0%{opacity:0;transform:scale(.2)}60%{opacity:1;transform:scale(1.8)}100%{opacity:1;transform:scale(1)}}
+@keyframes fadein{to{opacity:1}}
+@keyframes logo{from{opacity:0;letter-spacing:1.4em;margin-right:-1.4em;filter:blur(4px)}to{opacity:1;letter-spacing:.6em;margin-right:-.6em;filter:none}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.enter>*{animation:rise .42s cubic-bezier(.2,.7,.2,1) backwards}
+.enter>:nth-child(2){animation-delay:70ms}.enter>:nth-child(3){animation-delay:140ms}.enter>:nth-child(n+4){animation-delay:210ms}
+@media (prefers-reduced-motion:reduce){
+ *{animation:none!important;transition-duration:60ms!important}
+ .mark .ln,.mark .node,.mark .ring,.splash .logo,.splash .sub{stroke-dashoffset:0;opacity:1}
+ .mark .alt{opacity:0}
+}
+@media (max-width:899px){.bar{flex-wrap:wrap;row-gap:4px}.tabs{order:9;flex:1 1 100%}.tabs a{flex:1;letter-spacing:.12em}}
+@media (max-width:760px){
+ .branches{grid-template-columns:minmax(0,1fr);gap:10px}.branch{padding:14px 16px 14px 50px;min-height:64px}
+ .three{grid-template-columns:minmax(0,1fr);gap:0}
+ .nums{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:520px){.brand{letter-spacing:.25em;font-size:14px}}
+</style>
+</head>
+<body>
+<div id="splash" class="splash" aria-hidden="true">
+ <div class="splash-inner">
+  <svg class="mark" viewBox="0 0 240 80">
+   <path class="ln alt" pathLength="1" d="M4 8 H40 L96 40"/>
+   <path class="ln alt" pathLength="1" d="M4 72 H40 L96 40"/>
+   <path class="ln main" pathLength="1" d="M4 40 H96"/>
+   <path class="ln out" pathLength="1" d="M96 40 H118 L123 34 L128 40 L133 18 L140 60 L145 40 H236"/>
+   <circle class="node" cx="96" cy="40" r="3.2"/>
+   <circle class="ring" cx="190" cy="40" r="15"/><circle class="ring" cx="190" cy="40" r="11.5"/>
+  </svg>
+  <div class="logo">AMADEUS</div>
+  <div class="sub">BIOSIGNAL LOG SYSTEM</div>
+ </div>
+</div>
+
+<header class="bar">
+ <a href="#menu" class="brand" aria-label="メインメニューへ">AMADEUS <i>·</i> BIO</a>
+ <nav class="tabs" id="tabs" aria-label="画面の切り替え"><a href="#day">DAY</a><a href="#input">INPUT</a><a href="#file">FILE</a><a href="#trial">TRIAL</a></nav>
+ <span class="status" id="status" role="status"></span>
+</header>
+
+<main>
+ <div class="demo" id="demoBar" hidden><span>架空データを表示中。保存と追加はできない。</span><button id="demoEnd">デモを終了</button></div>
+
+ <section data-screen="menu">
+  <h1>BIO</h1>
+  <p class="lead">SELECT A BRANCH</p>
+  <nav class="branches" id="branches" aria-label="メインメニュー">
+   <button class="branch" data-to="day"><b>DAY</b><span>その日の心拍と翌朝の変化</span></button>
+   <button class="branch" data-to="input"><b>INPUT</b><span>H10のTCX・Ouraの朝の値</span></button>
+   <button class="branch" data-to="file"><b>FILE</b><span>記録をJSONで保存・復元</span></button>
+   <button class="branch" data-to="trial"><b>TRIAL</b><span>実機試験 T01〜T04 の判定</span></button>
+  </nav>
+  <div class="row" style="margin-top:18px"><button id="demoStart">架空データで試す</button></div>
+  <p class="note" style="margin-top:18px">読み込んだ記録はこの画面の中だけで処理し、外部へ送らない。自動保存はないので、終わる前に FILE で保存する。次に使うときは、最初にそのJSONを開く。</p>
+ </section>
+
+ <section data-screen="day" hidden>
+  <h1>DAY</h1>
+  <p class="lead">心拍と翌朝の変化</p>
+  <div class="daynav"><button id="prevDay" aria-label="前の日">←</button><input type="date" id="day" aria-label="測定日"><button id="nextDay" aria-label="次の日">→</button></div>
+  <div id="dayBody"></div>
+ </section>
+
+ <section data-screen="input" hidden>
+  <h1>INPUT</h1>
+  <p class="lead">記録の追加</p>
+  <div class="card">
+   <div class="k">POLAR H10</div>
+   <p class="small muted">Polar Flow のWeb版から書き出したTCXを、1セッションずつ追加する。ZIPで届いたら、先に展開する。種類の違う作業が混ざった記録は「その他」にする。</p>
+   <div class="seg" id="cat" role="group" aria-label="区分"><button data-c="work">勤務</button><button data-c="train">トレーニング</button><button data-c="other">その他</button></div>
+   <label class="filebtn primary" id="tcxBtn">TCXを選ぶ<input type="file" id="tcx" aria-label="TCXファイル"></label>
+   <p class="msg" id="tcxMsg" role="status"></p>
+  </div>
+  <div class="card">
+   <div class="k">OURA</div>
+   <p class="small muted">起床した日の値を入れる。分からない項目は空欄のままにする。</p>
+   <label class="f" for="oDay">起床日</label><input type="date" id="oDay" style="max-width:240px">
+   <div class="three">
+    <div><label class="f" for="oSleep">総睡眠時間（分、または 7:30）</label><input id="oSleep" autocomplete="off"></div>
+    <div><label class="f" for="oHrv">夜間の平均HRV（ms）</label><input id="oHrv" inputmode="decimal" autocomplete="off"></div>
+    <div><label class="f" for="oRhr">夜間の最低心拍（bpm）</label><input id="oRhr" inputmode="decimal" autocomplete="off"></div>
+   </div>
+   <p class="small muted" style="margin-top:8px">就床時間（ベッドにいた時間）や平均心拍と取り違えないこと。</p>
+   <div class="row"><button id="oSave" class="primary">朝の値を記録</button></div>
+   <p class="msg" id="oMsg" role="status"></p>
+  </div>
+ </section>
+
+ <section data-screen="file" hidden>
+  <h1>FILE</h1>
+  <p class="lead">保存と復元</p>
+  <div class="card">
+   <div class="k">SAVE</div>
+   <p id="fileSum"></p>
+   <div class="row"><button id="save" class="primary">JSONを保存</button></div>
+   <p class="msg" id="saveMsg" role="status"></p>
+  </div>
+  <div class="card">
+   <div class="k">OPEN</div>
+   <p class="small muted">開くと、画面上の記録はファイルの内容に置き換わる。</p>
+   <label class="filebtn" id="openBtn">JSONを開く<input type="file" id="open" aria-label="JSONファイル"></label>
+   <p class="msg" id="openMsg" role="status"></p>
+  </div>
+  <details><summary>ファイルで保存・復元できないとき</summary>
+   <div class="row"><button id="copyJson">記録を文字列でコピー</button></div>
+   <label class="f" for="paste">コピーした文字列を貼り付け</label><textarea id="paste" rows="3" spellcheck="false" autocapitalize="off"></textarea>
+   <div class="row" style="margin-top:8px"><button id="pasteOpen">貼り付けから復元</button></div>
+  </details>
+  <h2>取り扱い</h2>
+  <p class="small muted">JSONと元のTCXには健康情報が含まれる。公開の場所や開発用のプロジェクトに置かない。TCXの位置情報は読み取らず、保存もしない。</p>
+ </section>
+
+ <section data-screen="trial" hidden>
+  <h1>TRIAL</h1>
+  <p class="lead">実機試験の記録</p>
+  <div class="card">
+   <label class="f" for="env" style="margin-top:0">端末・OS・開き方</label><input id="env" placeholder="例：iPhone・iOSの版・Safari" autocomplete="off">
+   <label class="f" for="fmt">入力形式</label><input id="fmt" placeholder="例：Polar Flow Web版のTCX" autocomplete="off">
+  </div>
+  <div class="card">
+   <div class="k">FLOW との照合（T02）</div>
+   <label class="f" for="cmpS">記録</label><select id="cmpS"></select>
+   <div class="three" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+    <div><label class="f" for="cmpA">Flowの平均（bpm）</label><input id="cmpA" inputmode="decimal" autocomplete="off"></div>
+    <div><label class="f" for="cmpM">Flowの最高（bpm）</label><input id="cmpM" inputmode="numeric" autocomplete="off"></div>
+   </div>
+   <p class="msg cmp" id="cmpOut" role="status"></p>
+   <button id="cmpUse" hidden style="margin-top:8px">差だけを T02-3 の結果に入れる</button>
+  </div>
+  <div id="trials" class="trial" style="margin-top:12px"></div>
+  <div class="row" style="margin-top:16px"><button id="copyTrial" class="primary">試験記録をコピー</button><span class="small muted" id="trialSum"></span></div>
+  <p class="note">コピーされるのは判定と、自分で書いた文だけ。心拍やOuraの値は書かず、差と判定を残す。</p>
+  <label class="f" for="trialText" id="trialTextL" hidden>コピーできない場合は、ここから選択する</label><textarea id="trialText" rows="8" readonly hidden></textarea>
+ </section>
+</main>
+
+<div class="sheet" id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="askT"><div class="pn"><p id="askT"></p><div class="row"><button id="askNo">やめる</button><button id="askYes" class="primary"></button></div></div></div>
+<div class="toast off" id="toast" role="status"></div>
+
+<script>
+/* ---------- 計算（画面に触らない部分） ---------- */
+const APP='amadeus-bio',VER='0.1.0',SCHEMA=1,GAP=5000,H=3600e3,DAY=24*H,JST=9*H;
+const CATS={work:'勤務',train:'トレーニング',other:'その他'};
+const METRICS=[['sleep','総睡眠時間','分',0],['hrv','平均HRV','ms',1],['rhr','最低心拍','bpm',1]];
+const jst=ms=>new Date(ms+JST).toISOString();
+const jDate=ms=>jst(ms).slice(0,10),jTime=ms=>jst(ms).slice(11,16),jSec=ms=>jst(ms).slice(11,19);
+const midnight=d=>Date.parse(d+'T00:00:00+09:00');
+const isDay=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&!isNaN(midnight(d))&&jDate(midnight(d))===d;
+const addDay=(d,n)=>jDate(midnight(d)+n*DAY);
+const validHr=v=>Number.isInteger(v)&&v>0&&v<=250;
+
+/* TCX → {t:[ms],hr:[bpm],skipped}。位置情報は参照しない */
+function parseTcx(text){
+  if(text.startsWith('PK\u0003\u0004'))throw Error('ZIPのままになっている。展開して、中のTCXを選ぶ。');
+  const doc=new DOMParser().parseFromString(text.replace(/^\uFEFF/,'').trim(),'application/xml');
+  const all=(n,t)=>[...n.getElementsByTagNameNS('*',t)];
+  if(doc.getElementsByTagName('parsererror').length||doc.documentElement.localName!=='TrainingCenterDatabase')throw Error('TCXとして読めないファイル。Flowの書き出し形式がTCXか確かめる。');
+  if(all(doc,'Activity').length>1)throw Error('複数のセッションが入っている。1セッションずつ書き出す。');
+  const m=new Map();let skipped=0;
+  for(const p of all(doc,'Trackpoint')){
+    const ts=(all(p,'Time')[0]?.textContent||'').trim(),box=all(p,'HeartRateBpm')[0];
+    const raw=box?(all(box,'Value')[0]?.textContent||'').trim():'',hr=raw===''?NaN:Number(raw);
+    /* 時間帯のない時刻は端末の設定で意味が変わるため採らない */
+    const t=/(Z|[+-]\d\d:?\d\d)$/.test(ts)?Date.parse(ts):NaN;
+    if(isNaN(t)||!validHr(hr)||m.has(t)){skipped++;continue}
+    m.set(t,hr);
+  }
+  if(!m.size)throw Error('有効な心拍の点がない。心拍を含む記録か、時刻に時間帯が付いているかを確かめる。');
+  const pts=[...m].sort((a,b)=>a[0]-b[0]);
+  return{t:pts.map(p=>p[0]),hr:pts.map(p=>p[1]),skipped};
+}
+function stats(s){let sum=0,max=0,gaps=0;for(let i=0;i<s.hr.length;i++){sum+=s.hr[i];if(s.hr[i]>max)max=s.hr[i];if(i&&s.t[i]-s.t[i-1]>GAP)gaps++}
+  return{n:s.hr.length,mean:sum/s.hr.length,max,gaps,start:s.t[0],end:s.t[s.t.length-1],day:jDate(s.t[0])}}
+/* 同じ時刻を含む→重複、時間帯だけ重なる→二重計上。どちらも加えない */
+function clash(list,s){const a=s.t[0],b=s.t[s.t.length-1],set=new Set(s.t);
+  for(const o of list){if(o.t.some(x=>set.has(x)))return'dup';if(a<=o.t[o.t.length-1]&&o.t[0]<=b)return'overlap'}return null}
+const num=v=>{const s=String(v).normalize('NFKC').trim();return s===''?null:/^\d+(\.\d+)?$/.test(s)?Number(s):NaN};
+function sleepMin(v){const s=String(v).normalize('NFKC').trim(),m=s.match(/^(\d{1,2}):([0-5]\d)$/);return m?+m[1]*60+ +m[2]:num(s)}
+const RANGE={sleep:[1,1440],hrv:[1,300],rhr:[20,200]};
+const okVal=(k,v)=>v===null||(typeof v==='number'&&v>=RANGE[k][0]&&v<=RANGE[k][1]&&(k!=='sleep'||Number.isInteger(v)));
+/* 翌朝 − 当日朝。片方でも欠ければ null */
+function delta(m,d,k){const a=m[d]?.[k]??null,b=m[addDay(d,1)]?.[k]??null;return{a,b,d:a===null||b===null?null:Math.round((b-a)*10)/10}}
+
+const TRIALS=[
+ ['T01-1','端末で操作できる','「架空データで試す」で心拍グラフと翌朝の差が出る。デモ中は保存できない。'],
+ ['T01-2','開き方の切り分け','表示だけで操作できない場合、端末・OS・開き方を上の欄に残す。操作できれば合格。'],
+ ['T02-1','自宅で5分間の記録','H10の本体記録で短い安静と歩行を含む5分間を記録し、同期後にFlowでグラフが見える。'],
+ ['T02-2','TCXの取り込み','デモを終了し、「その他」で追加できる。日本時間の測定日と、最初・最後の時刻がFlowと合う。'],
+ ['T02-3','平均・最高の照合','点数と最高値がTCXと一致し、平均が小数第1位まで合う。説明できない差は保留にする。'],
+ ['T03-1','重複と空データ','同じTCXを入れても件数が増えない。心拍のないファイルを入れても記録が消えない。'],
+ ['T03-2','保存と復元','当日朝の値を入れて保存し、開き直して復元する。区分・時刻・点数・心拍・朝の値が一致する。'],
+ ['T03-3','翌朝の差','翌朝の値を加えると、差の符号と単位が正しい。片方を空欄に戻すと「—」になる。'],
+ ['T04-1','ジムで1種目','記録開始・回収・転記にかかった時間を残す。'],
+ ['T04-2','短い勤務区間','先に職場の装着・無線機器の規定を確認する。途切れ、装着の支障、意図しないワークアウト転送がない。']];
+const VERD={pass:'合格',hold:'保留',fail:'不合格'};
+const blank=()=>({sessions:[],mornings:{}}),blankTrial=()=>({env:'',fmt:'',items:{}});
+
+function encode(rec,trial,now){return JSON.stringify({app:APP,schema:SCHEMA,version:VER,savedAt:jst(now).slice(0,19)+'+09:00',
+  sessions:rec.sessions.map(s=>({cat:s.cat,start:s.t[0],dt:s.t.map((x,i)=>i?x-s.t[i-1]:0),hr:s.hr,skipped:s.skipped})),mornings:rec.mornings,trial})}
+/* 1か所でも壊れていれば例外。呼び出し側は今の記録に触らない */
+function decode(text){
+  let j;try{j=JSON.parse(text.replace(/^\uFEFF/,''))}catch{throw Error('JSONとして読めない。')}
+  const bad=w=>{throw Error('記録が壊れている（'+w+'）。')},obj=o=>o&&typeof o==='object'&&!Array.isArray(o);
+  if(!obj(j)||j.app!==APP)throw Error('このアプリで保存したJSONではない。');
+  if(j.schema!==SCHEMA)throw Error('この版では開けない形式（schema '+String(j.schema).slice(0,12)+'）。');
+  if(!Array.isArray(j.sessions)||!obj(j.mornings))bad('全体の形');
+  const rec=blank();
+  for(const s of j.sessions){
+    if(!obj(s)||!Object.hasOwn(CATS,s.cat)||!Number.isSafeInteger(s.start)||Math.abs(s.start)>4e12||!Array.isArray(s.dt)||!Array.isArray(s.hr)||!s.hr.length||s.dt.length!==s.hr.length||!s.hr.every(validHr)||s.dt[0]!==0||!s.dt.every((d,i)=>!i||(Number.isSafeInteger(d)&&d>0&&d<1e12)))bad('心拍');
+    let t=s.start;const o={cat:s.cat,t:s.dt.map(d=>t+=d),hr:s.hr,skipped:Number.isSafeInteger(s.skipped)&&s.skipped>=0?s.skipped:0};
+    if(Math.abs(t)>5e12)bad('時刻');
+    if(clash(rec.sessions,o))bad('時間帯の重なり');rec.sessions.push(o)}
+  for(const[d,m]of Object.entries(j.mornings)){if(!isDay(d)||!obj(m))bad('朝の値');const o={};
+    for(const[k]of METRICS){const v=m[k]??null;if(!okVal(k,v))bad('朝の値');o[k]=v}rec.mornings[d]=o}
+  const str=(v,n)=>typeof v==='string'?v.slice(0,n):'',tr=blankTrial();
+  if(obj(j.trial)){tr.env=str(j.trial.env,200);tr.fmt=str(j.trial.fmt,200);
+    for(const[id]of TRIALS){const x=obj(j.trial.items)?j.trial.items[id]:null;if(obj(x))tr.items[id]={v:typeof x.v==='string'&&Object.hasOwn(VERD,x.v)?x.v:'',at:str(x.at,16),res:str(x.res,2000),next:str(x.next,2000)}}}
+  return{rec,trial:tr}}
+
+function demoData(){
+  const D='2026-01-05',mk=(cat,h,min,f,cut)=>{const t=[],hr=[];for(let i=0;i<min*60;i++){if(cut&&i>cut[0]*60&&i<cut[1]*60)continue;t.push(midnight(D)+h*H+i*1000);hr.push(Math.round(f(i/60)+3*Math.sin(i/7)+2*Math.sin(i/2.3)))}return{cat,t,hr,skipped:0}};
+  return{day:D,sessions:[mk('work',9,480,m=>80+9*Math.sin(m/38)+6*Math.sin(m/11),[180,192]),mk('train',19.5,60,m=>104+34*Math.pow(Math.max(0,Math.sin(m*1.05)),2)+m/6)],
+    mornings:{'2026-01-05':{sleep:432,hrv:55,rhr:49},'2026-01-06':{sleep:405,hrv:49,rhr:52}}}}
+
+/* ---------- 画面 ---------- */
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>jDate(Date.now());
+let S={rec:blank(),trial:blankTrial(),demo:false,stash:null,dirty:false,day:today(),cat:'other'};
+let dl=null,inFrame=!!window.claude?.use,dlState=inFrame?'wait':'none',tt,askDone=null;
+
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.remove('off');clearTimeout(tt);tt=setTimeout(()=>t.classList.add('off'),2800)};
+const msg=(id,m,c='')=>{$(id).textContent=m;$(id).className='msg '+c};
+const ask=(q,yes)=>new Promise(r=>{askDone?.(false);const back=document.activeElement;$('askT').textContent=q;$('askYes').textContent=yes;$('ask').hidden=false;$('askNo').focus();askDone=v=>{askDone=null;$('ask').hidden=true;back?.focus?.();r(v)}});
+$('askNo').onclick=()=>askDone?.(false);$('askYes').onclick=()=>askDone?.(true);
+$('ask').onclick=e=>{if(e.target===$('ask'))askDone?.(false)};
+addEventListener('keydown',e=>{if(!askDone)return;if(e.key==='Escape')askDone(false);if(e.key==='Tab'){e.preventDefault();(document.activeElement===$('askNo')?$('askYes'):$('askNo')).focus()}});
+const touch=()=>{S.dirty=true;status()};
+const total=()=>S.rec.sessions.length+Object.keys(S.rec.mornings).length;
+
+function status(){
+  const s=$('status');s.textContent=S.demo?'DEMO':S.dirty?'未保存の変更あり':total()?'保存済み':'記録なし';s.classList.toggle('warn',S.dirty||S.demo);
+  $('demoBar').hidden=!S.demo;$('demoStart').hidden=S.demo;
+  $('tcxBtn').classList.toggle('off',S.demo);$('tcx').disabled=S.demo;$('oSave').disabled=S.demo;
+  $('openBtn').classList.toggle('off',S.demo);$('open').disabled=S.demo;$('pasteOpen').disabled=S.demo;
+  const empty=!total()&&!S.dirty;$('save').disabled=S.demo||empty;$('copyJson').disabled=S.demo||empty;
+  $('fileSum').textContent=S.demo?'デモ中は保存できない。':`心拍の記録 ${S.rec.sessions.length} 件、朝の値 ${Object.keys(S.rec.mornings).length} 日分。試験の判定も一緒に保存する。`}
+
+function chart(el,s){
+  const W=Math.max(240,el.clientWidth),HT=180,L=34,R=8,T=10,B=24,a=s.t[0],b=Math.max(s.t[s.t.length-1],a+1000);
+  let lo=Infinity,hi=0;for(const v of s.hr){if(v<lo)lo=v;if(v>hi)hi=v}
+  const st=hi-lo>80?40:hi-lo>35?20:10;lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;if(hi===lo)hi+=st;
+  const x=t=>L+(t-a)/(b-a)*(W-L-R),y=v=>T+(hi-v)/(hi-lo)*(HT-T-B);
+  /* 画素ごとに最小・最大だけを残す。5秒を超える間隔では線を切る */
+  let d='',px=null,mn,mx,last;const P=(t,v)=>x(t).toFixed(1)+' '+y(v).toFixed(1);
+  const flush=()=>{if(px===null)return;const q=[mn,mx,last].sort((m,n)=>m-n);for(const i of new Set(q))d+='L'+P(s.t[i],s.hr[i])};
+  for(let i=0;i<s.t.length;i++){const c=Math.floor(x(s.t[i]));
+    if(!i||s.t[i]-s.t[i-1]>GAP){flush();px=null;d+='M'+P(s.t[i],s.hr[i])}
+    if(c!==px){flush();px=c;mn=mx=i}else{if(s.hr[i]<s.hr[mn])mn=i;if(s.hr[i]>s.hr[mx])mx=i}last=i}
+  flush();
+  let g='';for(let v=lo;v<=hi;v+=st)g+=`<line class="gr" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  const f=b-a<10*60e3?jSec:jTime,ticks=W<420?[[a,'start'],[b,'end']]:[[a,'start'],[(a+b)/2,'middle'],[b,'end']];
+  for(const[t,an]of ticks)g+=`<text x="${x(t)}" y="${HT-6}" text-anchor="${an}">${f(t)}</text>`;
+  const m=stats(s);
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${HT}" role="img" aria-label="心拍の推移。${jTime(a)}から${jTime(b)}、平均${m.mean.toFixed(1)}、最高${m.max} bpm">${g}<path class="hr" d="${d}"/><g hidden></g></svg><div class="tip" hidden></div>`;
+  const tip=el.querySelector('.tip'),cur=el.querySelector('g');
+  const move=e=>{const r=el.getBoundingClientRect(),t=a+(e.clientX-r.left-L)/(W-L-R)*(b-a);let p=0,q=s.t.length-1;while(q-p>1){const c=p+q>>1;s.t[c]<t?p=c:q=c}
+    const i=Math.abs(s.t[p]-t)<Math.abs(s.t[q]-t)?p:q,X=x(s.t[i]);cur.removeAttribute('hidden');cur.innerHTML=`<line class="cx" x1="${X}" x2="${X}" y1="${T}" y2="${HT-B}"/><circle class="cp" cx="${X}" cy="${y(s.hr[i])}" r="5"/>`;
+    tip.hidden=false;tip.textContent=jSec(s.t[i])+'　'+s.hr[i]+' bpm';tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,X-tip.offsetWidth/2))+'px'};
+  el.onpointermove=el.onpointerdown=move;el.onpointerleave=()=>{tip.hidden=true;cur.setAttribute('hidden','')}}
+
+const fmtV=(k,v,dg)=>v===null?'—':k==='sleep'?Math.floor(v/60)+':'+String(v%60).padStart(2,'0'):String(+v.toFixed(dg));
+const fmtD=v=>v===null?'—':(v>0?'+':v<0?'−':'±')+Math.abs(v);
+function renderDay(){
+  $('day').value=S.day;const D=S.day,N=addDay(D,1),list=S.rec.sessions.filter(s=>jDate(s.t[0])===D).sort((a,b)=>a.t[0]-b.t[0]);
+  const near=S.rec.mornings[D]||S.rec.mornings[N];let h='';
+  if(!list.length&&!near){const days=[...S.rec.sessions.map(s=>jDate(s.t[0])),...Object.keys(S.rec.mornings)].sort(),to=days.filter(d=>d<D).pop()||days[0];
+    $('dayBody').innerHTML=`<div class="empty"><b>この日の記録はない</b>${to?'':'TCXか朝の値を INPUT で追加するか、保存したJSONを FILE で開く。'}<div class="row">${to?`<button data-go="${to}">${to} の記録を見る</button>`:''}<button data-nav="input">INPUT</button><button data-nav="file">FILE</button></div></div>`;return}
+  if(list.length){const a=midnight(D),end=Math.max(a+DAY,...list.map(s=>s.t[s.t.length-1])),e=a+Math.ceil((end-a)/(6*H))*6*H,p=t=>(t-a)/(e-a)*100;let marks='',ax='';
+    for(let t=a;t<=e;t+=6*H){if(t<e)marks+=`<i style="left:${p(t)}%"></i>`;ax+=`<span style="left:${p(t)}%">${t-a===DAY&&e>a+DAY?'翌0:00':t===a+DAY?'24:00':+jTime(t).slice(0,2)+':00'}</span>`}
+    /* 近い棒どうしで名前がぶつかるときは段をずらす */
+    let lastP=-99,lv=0;h+=`<div class="strip" aria-hidden="true">${marks}${list.map(s=>{const l=p(s.t[0]),r=p(s.t[s.t.length-1]),at=l;lv=at-lastP<24?1-lv:0;lastP=at;return`<div class="sb" style="left:${l}%;width:${r-l}%"></div><div class="sl" style="${l>65?`right:${100-r}%`:`left:${l}%`};top:${lv?0:20}px">${CATS[s.cat]}</div>`}).join('')}</div><div class="axis" aria-hidden="true">${ax}</div>`}
+  h+=`<h2>朝の値の変化</h2><table class="morn"><thead><tr><th scope="col">項目</th><th scope="col">当日朝<br>${D.slice(5).replace('-','/')}</th><th scope="col">翌朝<br>${N.slice(5).replace('-','/')}</th><th scope="col">差</th></tr></thead><tbody>${METRICS.map(([k,n,u,g])=>{const v=delta(S.rec.mornings,D,k);return`<tr><th scope="row">${n}<small>${k==='sleep'?'時:分（差は分）':u}</small></th><td>${fmtV(k,v.a,g)}</td><td>${fmtV(k,v.b,g)}</td><td class="df" data-k="${k}">${fmtD(v.d)}</td></tr>`}).join('')}</tbody></table>`;
+  const cs=new Set(list.map(s=>s.cat));
+  if(cs.has('work')&&cs.has('train'))h+='<p class="note">勤務とトレーニングが同じ日にある。翌朝の変化を、どちらか一方の効果とは読まない。</p>';
+  else if(list.length&&METRICS.some(([k])=>delta(S.rec.mornings,D,k).d!==null))h+='<p class="note">1回の差から、疲労の原因や翌日の挙上重量は判定できない。</p>';
+  if(list.some(s=>+jTime(s.t[0]).slice(0,2)<5||jDate(s.t[s.t.length-1])!==D))h+='<p class="note">深夜にかかる記録がある。測定日は開始時刻の日付なので、起床との前後関係を手で確かめる。</p>';
+  h+='<h2>心拍（POLAR H10）</h2>';
+  h+=list.length?list.map(s=>{const m=stats(s),i=S.rec.sessions.indexOf(s);return`<article class="card sess" data-i="${i}"><header><b>${CATS[s.cat]}</b><span>${jTime(m.start)}–${jDate(m.end)!==D?'翌':''}${jTime(m.end)}</span>${S.demo?'':`<button data-cat="${i}">区分</button><button class="danger" data-del="${i}">削除</button>`}</header>
+   <div class="nums"><div data-n="mean">${m.mean.toFixed(1)}<small>平均 bpm</small></div><div data-n="max">${m.max}<small>最高 bpm</small></div><div data-n="n">${m.n.toLocaleString('ja-JP')}<small>測定点</small></div><div data-n="gaps">${m.gaps}<small>5秒超の間隔</small></div></div><div class="plot"></div>${s.skipped?`<p class="small muted">心拍や時刻が使えず、除いた点：${s.skipped}</p>`:''}</article>`}).join('')+'<p class="note">平均は測定点の単純な平均で、間隔が不ぞろいなら時間平均とは異なる。間隔の件数から、欠測した時間は断定できない。</p>':'<div class="empty">この日の心拍の記録はない。</div>';
+  $('dayBody').innerHTML=h;draw()}
+const draw=()=>document.querySelectorAll('.sess').forEach(e=>{const s=S.rec.sessions[e.dataset.i];if(s&&e.clientWidth)chart(e.querySelector('.plot'),s)});
+let rw=innerWidth;addEventListener('resize',()=>{if(rw!==innerWidth){rw=innerWidth;draw()}});
+const goDay=d=>{if(isDay(d)){S.day=d;renderDay()}};
+$('day').onchange=e=>e.target.value?goDay(e.target.value):(e.target.value=S.day);
+$('prevDay').onclick=()=>goDay(addDay(S.day,-1));$('nextDay').onclick=()=>goDay(addDay(S.day,1));
+$('dayBody').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.go)goDay(b.dataset.go);if(b.dataset.nav)location.hash=b.dataset.nav;
+  if(b.dataset.cat){const s=S.rec.sessions[b.dataset.cat],k=Object.keys(CATS);s.cat=k[(k.indexOf(s.cat)+1)%3];touch();renderDay();toast('区分：'+CATS[s.cat])}
+  if(b.dataset.del){const s=S.rec.sessions[b.dataset.del];if(await ask(`${jDate(s.t[0])} ${jTime(s.t[0])} の${CATS[s.cat]}の記録を削除する？`,'削除')){S.rec.sessions=S.rec.sessions.filter(x=>x!==s);touch();renderDay();toast('削除した')}}};
+
+/* INPUT */
+const cat=()=>document.querySelectorAll('#cat button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.cat));
+$('cat').onclick=e=>{const c=e.target.dataset.c;if(c){S.cat=c;cat()}};
+$('tcx').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||S.demo)return;
+  try{const s={cat:S.cat,...parseTcx(await f.text())},c=clash(S.rec.sessions,s);
+    if(c==='dup')throw Error('同じ時刻の記録がすでにある。重複のため追加しなかった。');
+    if(c)throw Error('ほかの記録と時間帯が重なる。二重に数えないよう、追加しなかった。');
+    if(S.demo)return;S.rec.sessions.push(s);S.day=jDate(s.t[0]);touch();const m=stats(s);
+    msg('tcxMsg',`${CATS[s.cat]}として追加した。\n測定日 ${m.day}、${jSec(m.start)}〜${jSec(m.end)}\n平均 ${m.mean.toFixed(1)}、最高 ${m.max} bpm、${m.n}点${s.skipped?`（除いた点 ${s.skipped}）`:''}`,'good')}
+  catch(x){msg('tcxMsg',x.message+'\n今までの記録は変わっていない。','bad')}};
+const OI={sleep:'oSleep',hrv:'oHrv',rhr:'oRhr'};
+function fillO(){const m=S.rec.mornings[$('oDay').value]||{};for(const k in OI){$(OI[k]).value=m[k]??'';$(OI[k]).removeAttribute('aria-invalid')}msg('oMsg','')}
+$('oDay').onchange=fillO;
+$('oSave').onclick=()=>{const d=$('oDay').value;if(!isDay(d))return msg('oMsg','起床日を選ぶ。','bad');
+  const o={},bad=[];for(const[k,n]of METRICS){const v=(k==='sleep'?sleepMin:num)($(OI[k]).value),ok=okVal(k,v);$(OI[k]).setAttribute('aria-invalid',!ok);if(!ok)bad.push(`${n}（${RANGE[k][0]}〜${RANGE[k][1]}）`);o[k]=v}
+  if(bad.length)return msg('oMsg','値を確かめる：'+bad.join('、')+'。\n分からない項目は0にせず空欄にする。','bad');
+  const none=Object.values(o).every(v=>v===null);if(none&&!S.rec.mornings[d])return msg('oMsg','値が入っていない。','bad');
+  if(none)delete S.rec.mornings[d];else S.rec.mornings[d]=o;touch();fillO();msg('oMsg',none?d+' の朝の値を消した。':d+' の朝の値を記録した。','good')};
+
+/* FILE */
+if(inFrame)claude.use('downloads').then(x=>{dl=x;dlState=x?'ok':'none'},()=>{dlState='none'});
+const snap=()=>{const text=encode(S.rec,S.trial,Date.now()),b=decode(text);if(JSON.stringify(b.rec)!==JSON.stringify(S.rec))throw Error('保存前の読み戻しが一致しない。');return text};
+$('save').onclick=async()=>{if(S.demo)return;
+  try{const text=snap(),name=`amadeus-bio_${jst(Date.now()).slice(0,16).replace('T','_').replace(':','')}.json`,rec=S.rec;
+    if(inFrame){if(dlState==='wait')return msg('saveMsg','保存機能を準備中。少し待ってもう一度押す。');
+      if(!dl)return msg('saveMsg','この開き方ではファイル保存が使えない。下の「文字列でコピー」を使う。','bad');
+      await dl.save({filename:name,data:text})}
+    else{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60e3)}
+    if(S.rec===rec&&!S.demo&&snapSame(text)){S.dirty=false;status()}
+    msg('saveMsg',name+' を書き出した。閉じる前に、保存先にファイルがあるか確かめる。','good')}
+  catch(x){msg('saveMsg',x?.code==='declined'?'保存を取りやめた。記録は未保存のまま。':'保存できなかった。下の「文字列でコピー」を使う。（'+(x?.code||x?.message)+'）','bad')}};
+/* 保存の確認を待つ間に変更があれば、未保存のままにする */
+const strip=t=>t.replace(/"savedAt":"[^"]*",/,'');
+const snapSame=t=>strip(t)===strip(encode(S.rec,S.trial,Date.now()));
+async function restore(text,id){let r;try{r=decode(text)}catch(x){return msg(id,x.message+'\n今までの記録は変わっていない。','bad')}
+  if(S.dirty&&!await ask('未保存の変更がある。破棄して、ファイルの内容に置き換える？','置き換える'))return msg(id,'取りやめた。');
+  S.rec=r.rec;S.trial=r.trial;S.dirty=false;const ds=[...S.rec.sessions.map(s=>jDate(s.t[0])),...Object.keys(S.rec.mornings)].sort();
+  S.day=S.rec.sessions.map(s=>jDate(s.t[0])).sort().pop()||ds.pop()||today();
+  status();fillO();$('paste').value='';msg(id,`復元した。心拍の記録 ${S.rec.sessions.length} 件、朝の値 ${Object.keys(S.rec.mornings).length} 日分。`,'good')}
+$('open').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f&&!S.demo)restore(await f.text(),'openMsg')};
+$('pasteOpen').onclick=()=>restore($('paste').value,'openMsg');
+$('copyJson').onclick=async()=>{try{await navigator.clipboard.writeText(snap());toast('コピーした。貼り付けて保管するまでは未保存の扱い')}catch{toast('コピーできなかった')}};
+
+/* DEMO：実際の記録は脇に置き、終了時にそのまま戻す */
+$('demoStart').onclick=()=>{const d=demoData();S.stash={rec:S.rec,day:S.day};S.rec={sessions:d.sessions,mornings:d.mornings};S.day=d.day;S.demo=true;status();fillO();location.hash='day'};
+$('demoEnd').onclick=()=>{S.rec=S.stash.rec;S.day=S.stash.day;S.stash=null;S.demo=false;status();fillO();for(const i of['tcxMsg','oMsg','saveMsg','openMsg'])msg(i,'');route();toast('デモを終了した')};
+
+/* TRIAL */
+const item=id=>S.trial.items[id]??={v:'',at:'',res:'',next:''};
+function renderTrial(){$('env').value=S.trial.env;$('fmt').value=S.trial.fmt;
+  $('trials').innerHTML=TRIALS.map(([id,t,x])=>{const r=S.trial.items[id]||{};return`<article class="card" data-id="${id}"><div class="k">${id}</div><h3>${t}</h3><p>${x}</p><div class="seg" role="group" aria-label="${id} の判定">${[['','未実施'],...Object.entries(VERD)].map(([v,n])=>`<button data-v="${v}" aria-pressed="${(r.v||'')===v}">${n}</button>`).join('')}</div>
+   <div class="more"${r.v||r.res||r.next?'':' hidden'}><label class="f" for="r-${id}">実際の結果（値は書かない）</label><textarea id="r-${id}" data-f="res" rows="2">${esc(r.res||'')}</textarea><label class="f" for="n-${id}">次の対応</label><textarea id="n-${id}" data-f="next" rows="1">${esc(r.next||'')}</textarea></div></article>`}).join('');
+  const o=$('cmpS').value;$('cmpS').innerHTML=S.rec.sessions.length?S.rec.sessions.map((s,i)=>`<option value="${i}">${jDate(s.t[0])} ${jTime(s.t[0])} ${CATS[s.cat]}</option>`).join(''):'<option value="">記録がない</option>';if(o&&S.rec.sessions[o])$('cmpS').value=o;else if(S.rec.sessions.length)$('cmpS').value=S.rec.sessions.length-1;
+  compare();sumTrial()}
+const sumTrial=()=>{const n=v=>TRIALS.filter(([id])=>S.trial.items[id]?.v===v).length;$('trialSum').textContent=`合格 ${n('pass')}・保留 ${n('hold')}・不合格 ${n('fail')}・未実施 ${TRIALS.length-n('pass')-n('hold')-n('fail')}`};
+$('trials').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const c=b.closest('[data-id]'),r=item(c.dataset.id);r.v=b.dataset.v;r.at=r.v?jst(Date.now()).slice(0,16).replace('T',' '):'';
+  c.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));c.querySelector('.more').hidden=!(r.v||r.res||r.next);touch();sumTrial()};
+$('trials').oninput=e=>{const f=e.target.dataset.f;if(f){item(e.target.closest('[data-id]').dataset.id)[f]=e.target.value;touch()}};
+$('env').oninput=e=>{S.trial.env=e.target.value;touch()};$('fmt').oninput=e=>{S.trial.fmt=e.target.value;touch()};
+let diff='';
+function compare(){const s=S.rec.sessions[$('cmpS').value],A=num($('cmpA').value),M=num($('cmpM').value);diff='';$('cmpUse').hidden=true;
+  if(!s)return msg('cmpOut','INPUT でTCXを追加すると照合できる。');
+  if(Number.isNaN(A)||Number.isNaN(M))return msg('cmpOut','数字で入れる。','bad');
+  const m=stats(s),head=`TCXから：平均 ${m.mean.toFixed(1)}、最高 ${m.max} bpm、${m.n}点\n${m.day} ${jSec(m.start)}〜${jSec(m.end)}`,p=[];
+  if(A!==null)p.push('平均の差 '+fmtD(Math.round((Math.round(m.mean*10)/10-A)*10)/10)+' bpm');if(M!==null)p.push('最高の差 '+fmtD(Math.round((m.max-M)*10)/10)+' bpm');
+  if(p.length){diff=p.join('、')+'（TCX − Flow）';$('cmpUse').hidden=S.demo}msg('cmpOut',head+(diff?'\n'+diff:''))}
+for(const i of['cmpS','cmpA','cmpM'])$(i).oninput=compare;
+$('cmpUse').onclick=()=>{const r=item('T02-3');r.res=(r.res?r.res+'\n':'')+diff;touch();renderTrial();toast('T02-3 に差を入れた。判定は自分で選ぶ')};
+$('copyTrial').onclick=async()=>{const t=S.trial,txt=[`Amadeus Bio 試験記録`,`端末・OS：${t.env||'未記入'}`,`アプリ版：v${VER}`,`入力形式：${t.fmt||'未記入'}`,'',...TRIALS.map(([id,n,x])=>{const r=t.items[id]||{};return`${id} ${n}｜${VERD[r.v]||'未実施'}${r.at?'｜'+r.at+' JST':''}\n　期待：${x}${r.res?'\n　結果：'+r.res:''}${r.next?'\n　次の対応：'+r.next:''}`})].join('\n');
+  try{await navigator.clipboard.writeText(txt);toast('試験記録をコピーした')}catch{$('trialText').value=txt;$('trialText').hidden=$('trialTextL').hidden=false;$('trialText').select()}};
+
+/* 画面の切り替え */
+const names=['menu','day','input','file','trial'];
+function route(){const n=names.includes(location.hash.slice(1))?location.hash.slice(1):'menu';
+  document.querySelectorAll('[data-screen]').forEach(s=>{const on=s.dataset.screen===n;if(on&&s.hidden)s.classList.add('enter');s.hidden=!on;if(!on)s.classList.remove('enter')});
+  document.querySelectorAll('.tabs a').forEach(a=>a.hash==='#'+n?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  $('branches').classList.remove('resolving');document.querySelectorAll('.branch').forEach(b=>b.classList.remove('chosen'));
+  if(n==='day')renderDay();if(n==='trial')renderTrial();status()}
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+$('branches').onclick=e=>{const b=e.target.closest('.branch');if(!b)return;b.classList.add('chosen');$('branches').classList.add('resolving');setTimeout(()=>{location.hash=b.dataset.to},matchMedia('(prefers-reduced-motion:reduce)').matches?0:340)};
+addEventListener('beforeunload',e=>{if(S.dirty){e.preventDefault();e.returnValue=''}});
+
+/* 版の更新で画面が読み直されても、未保存の記録と書きかけの欄を引き継ぐ */
+const KEEP=['oDay','oSleep','oHrv','oRhr','cmpA','cmpM','paste'];
+window.claude?.hot?.snapshot?.(()=>({S,f:KEEP.map(i=>$(i).value)}));
+const boot=d=>{if(d?.S?.rec)S={...S,...d.S};$('oDay').value=today();cat();route();fillO();if(d?.f)KEEP.forEach((i,n)=>{$(i).value=d.f[n]??''});if(d?.S)$('splash')?.remove()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+const sp=$('splash');if(sp){const end=()=>{if(!sp.isConnected)return;sp.classList.add('out');setTimeout(()=>sp.remove(),360)};sp.onclick=end;setTimeout(end,matchMedia('(prefers-reduced-motion:reduce)').matches?600:2100)}
+}
+</script>
+</body>
+</html>

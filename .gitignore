@@ -1,0 +1,8 @@
+node_modules/
+# 実測の記録を置かない
+*.tcx
+*.fit
+*.gpx
+*.csv
+*.zip
+*.json
