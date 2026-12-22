@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -281,7 +282,7 @@ details{margin-top:16px}summary{cursor:pointer;min-height:44px;display:flex;alig
 
 <script>
 /* ---------- 計算（画面に触らない部分） ---------- */
-const APP='amadeus-bio',VER='0.1.0',SCHEMA=1,GAP=5000,H=3600e3,DAY=24*H,JST=9*H;
+const APP='amadeus-bio',VER='0.1.1',SCHEMA=1,GAP=5000,H=3600e3,DAY=24*H,JST=9*H;
 const CATS={work:'勤務',train:'トレーニング',other:'その他'};
 const METRICS=[['sleep','総睡眠時間','分',0],['hrv','平均HRV','ms',1],['rhr','最低心拍','bpm',1]];
 const jst=ms=>new Date(ms+JST).toISOString();
