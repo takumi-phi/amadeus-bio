@@ -23,6 +23,7 @@ const put=(name,s)=>{const p=path.join(tmp,name);fs.writeFileSync(p,s);return p}
  ok('グラフが途切れで切れる',(await p.locator('.sess .hr').first().getAttribute('d')).match(/M/g).length===2);
  ok('途切れ1件と数える',(await p.textContent('.sess [data-n=gaps]')).startsWith('1'));
  await p.locator('.plot').first().scrollIntoViewIfNeeded();await p.locator('.plot').first().hover();ok('指した点の値が出る',/bpm/.test(await p.textContent('.tip')));
+ ok('吹き出しがグラフに重ならない',await p.evaluate(()=>{const t=document.querySelector('.tip:not([hidden])');return t.getBoundingClientRect().bottom<=t.parentElement.querySelector('svg').getBoundingClientRect().top}));
  await shot(p,'day');
  await go(p,'file');ok('T01 デモ中は保存も復元もできない',await p.isDisabled('#save')&&await p.isDisabled('#open')&&await p.isDisabled('#copyJson'));
  await go(p,'input');ok('デモ中は追加できない',await p.isDisabled('#tcx')&&await p.isDisabled('#oSave'));
