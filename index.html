@@ -175,6 +175,13 @@ details{margin-top:16px}summary{cursor:pointer;min-height:44px;display:flex;alig
 .tone span{margin-right:6px}
 .tone button{min-width:52px;min-height:44px;padding:4px 12px;font-size:13px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:7px;cursor:pointer}
 .tone button[aria-pressed=true]{color:var(--fg);border-color:var(--accent)}
+/* 幅に余裕があるとき：上のメニューの右端に小さく置く */
+.tone.up{flex:none;gap:0;padding:0;order:8}
+.tone.up span{display:none}
+.tone.up button{min-width:44px;padding:0 8px;font-size:12px;border-radius:0;margin-left:-1px;position:relative}
+.tone.up button:first-of-type{border-radius:6px 0 0 6px;margin-left:0}
+.tone.up button:last-of-type{border-radius:0 6px 6px 0}
+.tone.up button[aria-pressed=true]{background:var(--soft);z-index:1}
 /* ホーム画面から開くと時刻の文字は白のまま。明るい表示でも読めるよう、その帯だけ黒にする */
 :root[data-tone=light] body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:#000;z-index:60}
 @media print{.tone{display:none}}
@@ -197,7 +204,9 @@ details{margin-top:16px}summary{cursor:pointer;min-height:44px;display:flex;alig
     box = document.createElement('div'); box.className = 'tone'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '画面の明るさ');
     const label = document.createElement('span'); label.textContent = '画面の明るさ'; box.append(label);
     for (const [v, t] of Object.entries(NAMES)) { const b = document.createElement('button'); b.type = 'button'; b.dataset.tone = v; b.textContent = t; b.addEventListener('click', e => { e.stopPropagation(); pick(v); }); box.append(b); }
-    document.body.append(box); paint();
+    // 幅に余裕があれば上のメニューに小さく置く。狭ければ画面の一番下。上のメニューがないアプリでは画面の上端
+    const wide = matchMedia('(min-width:700px)'), place = () => { const bar = document.querySelector('.bar'); box.classList.toggle('up', wide.matches); if (!wide.matches) document.body.append(box); else if (bar) bar.append(box); else document.body.prepend(box); };
+    place(); wide.addEventListener('change', place); paint();
   });
 })();
 </script>
@@ -325,7 +334,7 @@ details{margin-top:16px}summary{cursor:pointer;min-height:44px;display:flex;alig
 
 <script>
 /* ---------- 計算（画面に触らない部分） ---------- */
-const APP='amadeus-bio',VER='0.2.1',SCHEMA=1,GAP=5000,H=3600e3,DAY=24*H,JST=9*H;
+const APP='amadeus-bio',VER='0.2.2',SCHEMA=1,GAP=5000,H=3600e3,DAY=24*H,JST=9*H;
 const CATS={work:'勤務',train:'トレーニング',other:'その他'};
 const METRICS=[['sleep','総睡眠時間','分',0],['hrv','平均HRV','ms',1],['rhr','最低心拍','bpm',1]];
 const jst=ms=>new Date(ms+JST).toISOString();
