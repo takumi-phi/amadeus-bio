@@ -6,8 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bio">
 <meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#000000">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Amadeus Bio</title>
 <meta name="claude:search" content="Amadeus Bio is a dark, crimson-accented viewer that puts chest-strap heart-rate recordings (Polar H10, TCX files) next to ring readings typed in each morning (Oura: sleep, night HRV, lowest resting heart rate). It charts each session, compares the morning of a day with the next morning, refuses duplicate or overlapping recordings, saves and opens a JSON file, and has an acceptance-test log. Includes made-up demo data.">
 <style>
@@ -321,7 +325,7 @@ details{margin-top:16px}summary{cursor:pointer;min-height:44px;display:flex;alig
 
 <script>
 /* ---------- 計算（画面に触らない部分） ---------- */
-const APP='amadeus-bio',VER='0.2.0',SCHEMA=1,GAP=5000,H=3600e3,DAY=24*H,JST=9*H;
+const APP='amadeus-bio',VER='0.2.1',SCHEMA=1,GAP=5000,H=3600e3,DAY=24*H,JST=9*H;
 const CATS={work:'勤務',train:'トレーニング',other:'その他'};
 const METRICS=[['sleep','総睡眠時間','分',0],['hrv','平均HRV','ms',1],['rhr','最低心拍','bpm',1]];
 const jst=ms=>new Date(ms+JST).toISOString();

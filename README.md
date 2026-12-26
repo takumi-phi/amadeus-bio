@@ -31,6 +31,6 @@
 
 ## 構成と試験
 
-`index.html` 1枚。ビルド・外部ライブラリ・外部通信なし。試験は `node tests/smoke.js`（Playwright・Chromium、架空データのみ）。公開版に対しては `URL=https://takumi-phi.github.io/amadeus-bio/ node tests/smoke.js`。
+`index.html` 1枚と、ホーム画面用の `manifest.webmanifest`・`icons/`。ビルド・外部ライブラリ・外部通信なし。試験は `node tests/smoke.js`（Playwright・Chromium、架空データのみ）。公開版に対しては `URL=https://takumi-phi.github.io/amadeus-bio/ node tests/smoke.js`。
 
 iPhone・iPad の実機と、Polar Flow の実ファイルは未検証（v0.1.0 時点）。
