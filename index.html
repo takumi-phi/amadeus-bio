@@ -26,7 +26,7 @@ input[aria-invalid=true]{border-color:var(--hi)}
 button,.filebtn{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:8px 14px;min-height:44px;cursor:pointer;transition:transform .12s ease,border-color .2s,background-color .2s,color .2s}
 button:hover,.filebtn:hover{border-color:var(--accent)}
 button:not(.branch):active{transform:scale(.96)}
-button.primary,.filebtn.primary{background:var(--accent);border-color:var(--accent);font-weight:700}
+button.primary,.filebtn.primary{color:var(--on-accent,var(--fg));background:var(--accent);border-color:var(--accent);font-weight:700}
 button.danger{color:var(--hi)}
 button:disabled{opacity:.4;cursor:default}
 .filebtn{position:relative;display:inline-flex;align-items:center;justify-content:center}
@@ -38,7 +38,7 @@ h1{font-size:20px;font-weight:300;letter-spacing:.45em;margin:0 0 6px}
 h2{font-size:13px;font-weight:600;letter-spacing:.2em;color:var(--muted);margin:28px 0 10px;border-top:1px solid var(--line);padding-top:14px}
 p{margin:0 0 12px}
 
-.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;background:rgba(0,0,0,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;background:var(--bar-bg,rgba(0,0,0,.88));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
  padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
 .brand{color:var(--fg);text-decoration:none;letter-spacing:.45em;white-space:nowrap}
 .brand i{font-style:normal;color:var(--hi)}
@@ -69,7 +69,7 @@ main{max-width:960px;margin:auto;padding:24px max(16px,env(safe-area-inset-right
 .card{border:1px solid var(--line);border-radius:4px;padding:14px 16px;background:var(--panel)}
 .card+.card{margin-top:12px}
 .k{font-size:11px;letter-spacing:.3em;color:var(--hi)}
-.empty{border:1px dashed #2a2a31;border-radius:6px;padding:24px 20px;text-align:center;color:var(--muted)}
+.empty{border:1px dashed var(--edge,#2a2a31);border-radius:6px;padding:24px 20px;text-align:center;color:var(--muted)}
 .empty b{display:block;color:var(--fg);font-weight:600;font-size:17px;margin-bottom:4px}
 .empty .row{justify-content:center;margin-top:14px}
 
@@ -103,7 +103,7 @@ main{max-width:960px;margin:auto;padding:24px max(16px,env(safe-area-inset-right
 .plot .hr{fill:none;stroke:var(--hi);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
 .plot .gr{stroke:var(--line)}.plot text{fill:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
 .plot .cx{stroke:var(--muted)}.plot .cp{fill:var(--hi);stroke:var(--panel);stroke-width:2}
-.tip{position:absolute;top:0;background:#15151a;border:1px solid var(--line);border-radius:5px;padding:2px 8px;font-size:13px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+.tip{position:absolute;top:0;background:var(--hover,#15151a);border:1px solid var(--line);border-radius:5px;padding:2px 8px;font-size:13px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
 
 label.f{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -120,12 +120,12 @@ details{margin-top:16px}summary{cursor:pointer;min-height:44px;display:flex;alig
 .cmp{font-variant-numeric:tabular-nums}
 
 .sheet{position:fixed;inset:0;z-index:35;display:grid;place-items:center;background:rgba(0,0,0,.65);padding:16px}
-.sheet .pn{width:min(460px,100%);background:#0b0b0e;border:1px solid var(--accent);border-radius:10px;padding:20px}
+.sheet .pn{width:min(460px,100%);background:var(--panel,#0b0b0e);border:1px solid var(--accent);border-radius:10px;padding:20px}
 .sheet .row{justify-content:flex-end}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--soft);border:1px solid var(--accent);border-radius:6px;padding:8px 16px;font-size:14px;z-index:20;transition:opacity .3s,transform .3s;max-width:calc(100% - 32px);width:max-content}
 .toast.off{opacity:0;pointer-events:none;transform:translate(-50%,10px)}
 
-.splash{position:fixed;inset:0;z-index:30;background:#000;display:grid;place-items:center;transition:opacity .35s ease;cursor:pointer}
+.splash{position:fixed;inset:0;z-index:30;background:var(--bg,#000);display:grid;place-items:center;transition:opacity .35s ease;cursor:pointer}
 .splash.out{opacity:0}
 .splash-inner{display:grid;justify-items:center;gap:18px;width:min(78vw,480px)}
 .mark{width:100%;overflow:visible}
@@ -157,7 +157,46 @@ details{margin-top:16px}summary{cursor:pointer;min-height:44px;display:flex;alig
  .nums{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:520px){.brand{letter-spacing:.25em;font-size:14px}}
+/* ---- 画面の明るさ（js/theme.js）。明るい表示の色はここに集める。暗い表示の色は各所の元の値のまま ---- */
+:root[data-tone=light]{
+  color-scheme:light;
+  --bg:#f7f5f2;--panel:#fff;--fg:#1b1a1d;--muted:#5f5d66;--line:#d9d5cf;
+  --accent:#b3122e;--accent-hi:#a80f2a;--hi:#a80f2a;--soft:#fae4e8;
+  --ok:#2c6e60;--rest:#2c6e60;--warn:#8a5a00;--ok-line:#9cc4ba;
+  --on-accent:#fff;--bar-bg:rgba(247,245,242,.92);--sink:#fdfcfa;--hover:#ece8e2;--edge:#bdb8b0;--edge2:#8f8b85;--dim:#6b6870;
+  --line2:#e4e0da;--wire:#c98492;--edge-a:#e3b3bd;--seg:#d98c9b;--go:#1f7a5f;--go-bg:#e0f2ec;
+  --note:#8a5a00;--note-line:#dcc48c;--note-bg:#fdf6e3;--ask:#a80f2a;--ask-mute:#7a4a55;
+}
+.tone{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 16px calc(20px + env(safe-area-inset-bottom));font-size:13px;color:var(--muted)}
+.tone span{margin-right:6px}
+.tone button{min-width:52px;min-height:44px;padding:4px 12px;font-size:13px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:7px;cursor:pointer}
+.tone button[aria-pressed=true]{color:var(--fg);border-color:var(--accent)}
+/* ホーム画面から開くと時刻の文字は白のまま。明るい表示でも読めるよう、その帯だけ黒にする */
+:root[data-tone=light] body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:#000;z-index:60}
+@media print{.tone{display:none}}
 </style>
+<script>
+// 画面の明るさ（自動・明・暗）。ほかの Amadeus の js/theme.js と同じ働きだが、このアプリは端末に何も保存しないので、選択は開いている間だけ効く。
+// 自動は端末の設定に従う。色は :root[data-tone=light] に置く。
+(() => {
+  const NAMES = {auto: '自動', light: '明', dark: '暗'}, root = document.documentElement, mq = matchMedia('(prefers-color-scheme: light)');
+  let mode = 'auto', box = null;
+  const paint = () => {
+    root.dataset.tone = mode === 'auto' ? (mq.matches ? 'light' : 'dark') : mode;
+    const meta = document.querySelector('meta[name=theme-color]'), bg = getComputedStyle(root).getPropertyValue('--bg').trim(); if (meta && bg) meta.content = bg;
+    box?.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tone === mode)));
+  };
+  const pick = v => { mode = v; paint(); };
+  paint();
+  mq.addEventListener('change', paint);
+  addEventListener('DOMContentLoaded', () => {
+    box = document.createElement('div'); box.className = 'tone'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '画面の明るさ');
+    const label = document.createElement('span'); label.textContent = '画面の明るさ'; box.append(label);
+    for (const [v, t] of Object.entries(NAMES)) { const b = document.createElement('button'); b.type = 'button'; b.dataset.tone = v; b.textContent = t; b.addEventListener('click', e => { e.stopPropagation(); pick(v); }); box.append(b); }
+    document.body.append(box); paint();
+  });
+})();
+</script>
 </head>
 <body>
 <div id="splash" class="splash" aria-hidden="true">
@@ -282,7 +321,7 @@ details{margin-top:16px}summary{cursor:pointer;min-height:44px;display:flex;alig
 
 <script>
 /* ---------- 計算（画面に触らない部分） ---------- */
-const APP='amadeus-bio',VER='0.1.2',SCHEMA=1,GAP=5000,H=3600e3,DAY=24*H,JST=9*H;
+const APP='amadeus-bio',VER='0.2.0',SCHEMA=1,GAP=5000,H=3600e3,DAY=24*H,JST=9*H;
 const CATS={work:'勤務',train:'トレーニング',other:'その他'};
 const METRICS=[['sleep','総睡眠時間','分',0],['hrv','平均HRV','ms',1],['rhr','最低心拍','bpm',1]];
 const jst=ms=>new Date(ms+JST).toISOString();
