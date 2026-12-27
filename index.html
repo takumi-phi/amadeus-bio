@@ -185,6 +185,36 @@ details{margin-top:16px}summary{cursor:pointer;min-height:44px;display:flex;alig
 /* ホーム画面から開くと時刻の文字は白のまま。明るい表示でも読めるよう、その帯だけ黒にする */
 :root[data-tone=light] body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:#000;z-index:60}
 @media print{.tone{display:none}}
+/* ニキシー管の時計と数字、メニュー画面の世界線（js/nixie.js）。Amadeus の全アプリで同じファイルを使う。管は明るい表示でも黒いガラスのまま */
+.tubes{display:inline-flex;gap:.08em;padding:.16em .24em;border-radius:.32em;background:linear-gradient(#1c1613,#090706 45%,#16100d);box-shadow:0 0 0 1px #4a3426;font:200 25px/1 "Helvetica Neue",Inter,system-ui,sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tubes i{position:relative;width:.8em;height:1.36em;border-radius:.36em .36em .16em .16em;display:grid;place-items:center;font-style:normal;color:#ffb27a;text-shadow:0 0 .12em #ff7a1f,0 0 .36em #ff5a00;background:radial-gradient(ellipse at 50% 55%,rgba(255,106,20,.26),transparent 68%),linear-gradient(90deg,rgba(255,255,255,.13),transparent 24%,transparent 80%,rgba(255,255,255,.07))}
+.tubes i::before{content:"8";position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,190,140,.07);text-shadow:none}
+.tubes .dot{width:.36em}.tubes .dot::before{content:none}
+.tubes .flip{animation:swap .16s ease-out}.tubes .flop{animation:swap2 .16s ease-out} /* 毎秒変わる桁も読めるよう、消さずに一瞬だけ明るさを変える */
+@keyframes swap{0%{color:#c96a2c}60%{color:#ffe0c4}}
+@keyframes swap2{0%{color:#c96a2c}60%{color:#ffe0c4}}
+@keyframes lit{0%,40%{color:transparent;text-shadow:none}20%,60%{color:#a14a14}80%{color:#ffe0c4}}
+
+/* 時計。上のメニューの一番上に細い段で置き、幅が十分あるときはメニューと同じ段に入れる */
+.nixclock{display:flex;align-items:center;justify-content:center;gap:6px;flex:none;pointer-events:none}
+.nixclock .tubes{font-size:15px;font-weight:300}
+.nixclock b{font-size:12px;font-weight:400;color:var(--nixie,#ff9a4d)}
+.bar .nixclock{position:absolute;left:0;right:0;top:calc(4px + env(safe-area-inset-top))}
+.bar{padding-top:calc(36px + env(safe-area-inset-top))}
+@media(min-width:1100px){.bar{padding-top:calc(10px + env(safe-area-inset-top))}.bar .nixclock{position:static;order:7}}
+body>.nixclock{padding:calc(8px + env(safe-area-inset-top)) 0 4px}
+@media(min-width:700px){body>.nixclock{position:absolute;top:0;left:0;right:0}} /* 上のメニューがないアプリ：明るさの切り替えと同じ段 */
+
+/* 世界線。飾りなので操作の邪魔をせず、読み上げにも出さない */
+:root{--wl:rgba(255,138,61,.24);--wl-bg:rgba(255,138,61,.2)}
+:root[data-tone=light]{--wl:rgba(176,84,24,.26);--wl-bg:rgba(176,84,24,.2);--nixie:#b1500f}
+body{isolation:isolate} /* 線を body の背景より前、中身より後ろに置く */
+.attractor{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.attractor path{fill:none;stroke:var(--wl-bg);stroke-width:.8;vector-effect:non-scaling-stroke}
+/* 文字に線が重ならないよう、メニューの札には地の色を敷く */
+.attractor~* .branch,.attractor~* .newslink{background-color:var(--bg)}
+@media(prefers-reduced-motion:reduce){.tubes i{animation:none!important}}
+@media print{.nixclock,.attractor{display:none}}
 </style>
 <script>
 // 画面の明るさ（自動・明・暗）。ほかの Amadeus の js/theme.js と同じ働きだが、このアプリは端末に何も保存しないので、選択は開いている間だけ効く。
@@ -207,6 +237,47 @@ details{margin-top:16px}summary{cursor:pointer;min-height:44px;display:flex;alig
     // 幅に余裕があれば上のメニューに小さく置く。狭ければ画面の一番下。上のメニューがないアプリでは画面の上端
     const wide = matchMedia('(min-width:700px)'), place = () => { const bar = document.querySelector('.bar'); box.classList.toggle('up', wide.matches); if (!wide.matches) document.body.append(box); else if (bar) bar.append(box); else document.body.prepend(box); };
     place(); wide.addEventListener('change', place); paint();
+  });
+})();
+// ニキシー管の時計と数字、メニュー画面の背景に流す世界線。Amadeus の全アプリで同じファイルを使う。直すときは全部を直す。
+// 時計は端末の時刻。何も保存せず、どこにも送らない。<html data-clock="sec"> なら秒まで出す。見た目は css/nixie.css
+(() => {
+  const two = n => String(n).padStart(2, '0'), WEEK = '日月火水木金土';
+  // 文字列を1文字ずつ管に分ける。変わった管だけを点け直す。読み上げと試験のため、つなげた文字は元の文字列と同じにする
+  const fill = (el, text) => {
+    el.classList.add('tubes'); const old = [...el.children];
+    if (old.length !== text.length || old.some((n, i) => n.classList.contains('dot') !== /[.:]/.test(text[i]))) { el.replaceChildren(...[...text].map(c => { const i = document.createElement('i'); if (/[.:]/.test(c)) i.className = 'dot'; i.textContent = c; return i; })); return el; }
+    old.forEach((n, i) => { if (n.textContent !== text[i]) { n.textContent = text[i]; n.classList.toggle('flip', !n.classList.contains('flip')); n.classList.toggle('flop', !n.classList.contains('flip')); } }); return el;
+  };
+  globalThis.Nixie = {fill, tubes: text => fill(document.createElement('span'), text), html: text => `<span class="tubes" aria-hidden="true">${[...text].map(c => `<i${/[.:]/.test(c) ? ' class="dot"' : ''}>${c}</i>`).join('')}</span>`};
+
+  // メニュー画面の背景。左右から来た線が一点に収束して、また分かれる。乱数は使わず、いつも同じ形にする
+  const lines = () => {
+    const h = (i, k) => { const v = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }; let d = '';
+    for (let i = 0; i < 52; i++) {
+      const p = [[0, h(i, 1) * 600], [300, 390 + (h(i, 2) - .5) * 16], [640, 20 + h(i, 3) * 560], [900, 210 + (h(i, 4) - .5) * 14], [1000, 210 + (h(i, 4) - .5) * 170]];
+      d += p.map(([x, y], j) => { if (!j) return `M0 ${y.toFixed(1)}`; const [a, b] = p[j - 1], k = (x - a) / 2; return `C${a + k} ${b.toFixed(1)} ${x - k} ${y.toFixed(1)} ${x} ${y.toFixed(1)}`; }).join('');
+    }
+    return d;
+  };
+  addEventListener('DOMContentLoaded', () => {
+    const sec = document.documentElement.dataset.clock === 'sec', box = document.createElement('time'), day = fill(document.createElement('span'), '0000.00.00'), week = document.createElement('b'), hour = fill(document.createElement('span'), sec ? '00:00:00' : '00:00');
+    box.className = 'nixclock'; box.setAttribute('role', 'img'); box.append(day, week, hour); let timer;
+    const paint = () => {
+      const t = new Date(), y = t.getFullYear(), m = t.getMonth() + 1, d = t.getDate(), H = t.getHours(), M = t.getMinutes();
+      fill(day, `${y}.${two(m)}.${two(d)}`); week.textContent = WEEK[t.getDay()]; fill(hour, `${two(H)}:${two(M)}${sec ? ':' + two(t.getSeconds()) : ''}`);
+      const label = `${y}年${m}月${d}日（${WEEK[t.getDay()]}）${H}時${M}分`; if (box.getAttribute('aria-label') !== label) { box.setAttribute('aria-label', label); box.dateTime = `${y}-${two(m)}-${two(d)}T${two(H)}:${two(M)}`; }
+      clearTimeout(timer); if (!document.hidden) timer = setTimeout(paint, (sec ? 1000 - t % 1000 : 60000 - t % 60000) + 20);
+    };
+    paint(); document.addEventListener('visibilitychange', paint); addEventListener('pageshow', paint);
+    const bar = document.querySelector('.bar'); if (bar) bar.append(box); else document.body.prepend(box);
+    const menus = document.querySelectorAll('.branches'), hold = document.createElement('div');
+    hold.innerHTML = `<svg class="attractor" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true"><path d="${lines()}"/></svg>`; const svg = hold.firstChild;
+    // メニューが見えている画面でだけ流す。書く画面や計測中の画面には出さない
+    const show = () => { const on = [...document.querySelectorAll('.branches')].some(e => e.offsetHeight); if (on !== svg.isConnected) on ? document.body.prepend(svg) : svg.remove(); };
+    if (menus.length) { const seen = new ResizeObserver(show); menus.forEach(e => seen.observe(e)); }
+    else { const main = document.querySelector('main'); if (main) new MutationObserver(show).observe(main, {childList: true, subtree: true}); } // 画面を作り直すアプリ
+    show();
   });
 })();
 </script>
@@ -334,7 +405,7 @@ details{margin-top:16px}summary{cursor:pointer;min-height:44px;display:flex;alig
 
 <script>
 /* ---------- 計算（画面に触らない部分） ---------- */
-const APP='amadeus-bio',VER='0.2.2',SCHEMA=1,GAP=5000,H=3600e3,DAY=24*H,JST=9*H;
+const APP='amadeus-bio',VER='0.3.0',SCHEMA=1,GAP=5000,H=3600e3,DAY=24*H,JST=9*H;
 const CATS={work:'勤務',train:'トレーニング',other:'その他'};
 const METRICS=[['sleep','総睡眠時間','分',0],['hrv','平均HRV','ms',1],['rhr','最低心拍','bpm',1]];
 const jst=ms=>new Date(ms+JST).toISOString();
